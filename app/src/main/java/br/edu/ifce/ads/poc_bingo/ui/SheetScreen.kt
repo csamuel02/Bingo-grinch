@@ -1,4 +1,3 @@
-
 package br.edu.ifce.ads.poc_bingo.ui
 
 import androidx.compose.foundation.background
@@ -36,6 +35,60 @@ private const val RESP = """
     "O": [61, 65, 68, 69, 74]
 }
 """
+
+// Verifica se o número sorteado pertence à cartela.
+fun isNumberOnSheet(number: Int): Boolean {
+    val json = JSONObject(RESP)
+    val letters = listOf("B", "I", "N", "G", "O")
+
+    return letters.any { letter ->
+        val column = json.getJSONArray(letter)
+
+        (0 until column.length()).any { index ->
+            val value = column.getInt(index)
+            value != 0 && value == number
+        }
+    }
+}
+
+// Verifica a vitória por coluna ou cartela cheia.
+fun hasBingo(
+    numbers: Set<Int>,
+    fullCard: Boolean = false
+): Boolean {
+
+    val json = JSONObject(RESP)
+    val letters = listOf("B", "I", "N", "G", "O")
+
+    val columns = letters.map { letter ->
+        val column = json.getJSONArray(letter)
+
+        List(column.length()) { index ->
+            column.getInt(index)
+        }
+    }
+
+    // A célula LIVRE é considerada preenchida.
+    fun isMarked(number: Int): Boolean {
+        return number == 0 || number in numbers
+    }
+
+    // Verifica se alguma coluna vertical está completa.
+    val columnWin = columns.any { column ->
+        column.all { isMarked(it) }
+    }
+
+    // Verifica se todos os números da cartela foram marcados.
+    val fullCardWin = columns.all { column ->
+        column.all { isMarked(it) }
+    }
+
+    return if (fullCard) {
+        fullCardWin
+    } else {
+        columnWin
+    }
+}
 
 // Identidade visual Bingo do Grinch
 private val Forest = Color(0xFF142B21)
@@ -142,7 +195,9 @@ fun SheetScreen(numbers: Set<Int>) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(modifier = Modifier.padding(horizontal = 5.dp))
+                Spacer(
+                    modifier = Modifier.padding(horizontal = 5.dp)
+                )
             }
         }
 
@@ -199,6 +254,7 @@ private fun RowScope.BingoCell(
                     color = Gold,
                     fontSize = 19.sp
                 )
+
                 Text(
                     text = "LIVRE",
                     color = Color.White,
