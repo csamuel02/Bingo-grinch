@@ -3,7 +3,6 @@ package br.edu.ifce.ads.poc_bingo.infra.gateways.network
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.conflate
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -20,12 +19,14 @@ object BingoSseClient {
         .build()
 
     fun observer(url: String): Flow<String> = callbackFlow {
+
         val request = Request.Builder()
             .url(url)
             .header("Accept", "text/event-stream")
             .build()
 
         val listener = object : EventSourceListener() {
+
             override fun onEvent(
                 eventSource: EventSource,
                 id: String?,
@@ -40,6 +41,11 @@ object BingoSseClient {
                 t: Throwable?,
                 response: Response?
             ) {
+                if (t != null) {
+                    close(t)
+                } else {
+                    close()
+                }
             }
 
             override fun onClosed(eventSource: EventSource) {
@@ -54,6 +60,5 @@ object BingoSseClient {
         awaitClose {
             eventSource.cancel()
         }
-    }.conflate()
-
+    }
 }
